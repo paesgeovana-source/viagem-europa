@@ -178,6 +178,17 @@ tfoot td{font-size:.88rem;color:var(--muted);font-weight:700}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 .needs-write,.me,.progress,#banner,[data-tab="money"],[data-tab="log"],#v-money,#v-log{display:none!important}
+.costbox{border-bottom:1px solid rgba(128,128,128,.3);padding:10px 0}
+.costbox summary{cursor:pointer;font-weight:600;max-width:880px;margin:0 auto;padding:6px 20px}
+.costbox .wrap{padding-top:6px}
+.costnote{font-size:.9rem;opacity:.8;margin:0 0 10px}
+.costnote input{width:64px;padding:2px 4px}
+.costbox .scroll{overflow-x:auto}
+.costbox table{border-collapse:collapse;width:100%;font-size:.9rem;min-width:520px}
+.costbox th,.costbox td{padding:6px 8px;border-bottom:1px solid rgba(128,128,128,.25);text-align:left}
+.costbox td.n,.costbox th.n{text-align:right;white-space:nowrap}
+.costbox tr.tot td{font-weight:700;border-top:2px solid rgba(128,128,128,.5)}
+.costbox .small{font-size:.8rem;opacity:.75;margin-top:8px}
 </style>
 </head>
 <body>
@@ -187,12 +198,19 @@ tfoot td{font-size:.88rem;color:var(--muted);font-weight:700}
       <p class="crew">Luan, Geovana, Ana, João e Joelma</p>
       <label class="me">Você é <select id="me" aria-label="Seu nome"></select></label>
     </div>
-    <h1>Barcelona a Madri</h1>
+    <h1>Madri, Barcelona, Pirineus e Paris</h1>
     <p class="dates">19 de fevereiro a 5 de março de 2027 <span id="countdown"></span></p>
     <nav class="route" id="route" aria-label="Filtrar por trecho"></nav>
     <div class="progress"><div class="bar" aria-hidden="true"><i id="pbar"></i></div><span id="ptext">Carregando…</span></div>
   </div>
 </header>
+<details class="costbox" id="costbox">
+  <summary>Custo estimado da viagem</summary>
+  <div class="wrap">
+    <p class="costnote">Valores por pessoa. Os fechados vêm de reservas já feitas; os demais são estimativas. Câmbio de planejamento: <input id="rate" type="number" step="0.05" min="3" max="12" value="6.50" aria-label="Reais por euro"> reais por euro.</p>
+    <div id="cost-body"></div>
+  </div>
+</details>
 
 <nav class="tabs" aria-label="Seções">
   <div class="wrap" role="tablist">
@@ -251,13 +269,14 @@ tfoot td{font-size:.88rem;color:var(--muted);font-weight:700}
 <script>
 const PEOPLE = ["Luan","Geovana","Ana","João","Joelma"];
 const LEGS = [
-  {id:"bcn", city:"Barcelona", when:"19–21/02"},
-  {id:"pir", city:"Pirineus", when:"21–23/02"},
-  {id:"par", city:"Paris", when:"24/02–02/03"},
-  {id:"mad", city:"Madri", when:"02–05/03"}
+  {id:"mad", city:"Madri", when:"19–23/02"},
+  {id:"bcn", city:"Barcelona", when:"23–25/02"},
+  {id:"pir", city:"Pirineus", when:"25–27/02"},
+  {id:"par", city:"Paris", when:"28/02–04/03"},
+  {id:"mad2", city:"Madri", when:"04–05/03"}
 ];
-const LEG_LINKS = [{t:"trem R3"},{t:"trem noturno",night:true},{t:"voo"}];
-const LEG_NAMES = {bcn:"Barcelona",pir:"Pirineus e Andorra",par:"Paris",mad:"Madri",geral:"Viagem toda"};
+const LEG_LINKS = [{t:"trem"},{t:"ônibus"},{t:"trem noturno",night:true},{t:"voo"}];
+const LEG_NAMES = {mad:"Madri",bcn:"Barcelona",pir:"Pirineus",par:"Paris e Bruxelas",mad2:"Madri (volta)",geral:"Viagem toda"};
 const CATS = [
   ["passagem","Passagens"],["deslocamento","Deslocamentos"],["hospedagem","Hospedagem"],
   ["ingresso","Ingressos e reservas"],["outro","Outros"]
@@ -595,30 +614,36 @@ document.addEventListener("keydown",e=>{ if(e.key==="Escape" && !$("#modal").hid
 
 /* ---------- itens do roteiro (importados uma vez, por clique) ---------- */
 const SEED_TASKS = [
- ["passagem","geral","Voos Brasil → Barcelona (19/02) e Madri → Brasil (05/03)","Já","Trecho aberto (open-jaw): costuma custar quase o mesmo que ida e volta pela mesma cidade."],
- ["passagem","par","Voo Paris → Madri (02/03, manhã)","2 a 3 meses antes","Voo direto de cerca de 2h. Compare no Google Flights e prefira Orly ou CDG a Beauvais. Tarifas baratas só incluem bolsa pequena: some bagagem se precisar.","€30–90"],
- ["deslocamento","pir","Trem noturno Latour-de-Carol → Paris-Austerlitz (23/02)","Já (vendas abrem ~4 meses antes)","Intercités de Nuit, reserva obrigatória na SNCF Connect. Confirmar se há saída em 23/02 antes de fechar a hospedagem nos Pirineus. Plano B: Latour-de-Carol → Toulouse → Paris (€45–100).","€30–70 por pessoa"],
- ["deslocamento","bcn","Trem Barcelona → Puigcerdá (21/02, R3)","Perto da data","Rodalies R3 saindo de Plaça Catalunya ou Sants, cerca de 2h30 a 3h. Conferir avisos de obras. Plano B: ônibus para La Seu d’Urgell (€20–35).","€10–14"],
- ["deslocamento","pir","Ônibus Puigcerdá ↔ Andorra (22/02)","No dia","Via La Seu d’Urgell, cerca de 2h cada sentido. Frequência menor no inverno: conferir horários. Levar passaporte, Andorra não faz parte do Schengen.","€10–20 ida e volta"],
- ["deslocamento","pir","Puigcerdá → Latour-de-Carol (23/02)","No dia","Trecho curto (3 a 5 km), de trem ou táxi, até a estação do trem noturno."],
- ["deslocamento","geral","Transfers de aeroporto em Paris e Madri","Na viagem","Paris: metrô linha 14 até Orly ou RER B até CDG. Madri: metrô linha 8, com suplemento de aeroporto."],
- ["hospedagem","bcn","Hospedagem em Barcelona (19 a 21/02, 2 noites)","Logo"],
- ["hospedagem","pir","Hospedagem em Puigcerdá ou La Seu d’Urgell (21 a 23/02, 2 noites)","Depois de confirmar o trem noturno","Mais baratas que Andorra."],
- ["hospedagem","par","Hospedagem em Paris (24/02 a 02/03, 6 noites)","Já","A Semana de Moda costuma cair no fim de fevereiro e encarece as diárias. Prefira Belleville, Ménilmontant ou Canal Saint-Martin."],
- ["hospedagem","mad","Hospedagem em Madri (02 a 05/03, 3 noites)","Logo"],
- ["ingresso","bcn","Sagrada Família (sáb 20/02, 9h)","Já","Site oficial, primeiro horário do dia.","€26–30"],
- ["ingresso","bcn","Park Güell, zona monumental (sáb 20/02)","Com antecedência","Horário marcado.","~€10"],
- ["ingresso","par","Notre-Dame por dentro (qua 24/02)","Perto da data","Gratuito, mas com horário reservado online."],
- ["ingresso","par","Sainte-Chapelle (qua 24/02)","Com antecedência","","€13–16"],
- ["ingresso","par","Louvre (qui 25/02)","Com antecedência","Horário marcado. Fecha às terças.","€22"],
- ["ingresso","par","Arco do Triunfo, terraço (qui 25/02, pôr do sol)","Com antecedência","","~€16"],
- ["ingresso","par","Torre Eiffel (sex 26/02, manhã)","Ingressos abrem ~60 dias antes","Escada até o 2º andar ~€11; elevador até o topo €30 ou mais.","~€11"],
- ["ingresso","par","Musée d’Orsay (sex 26/02, tarde)","Com antecedência","Fecha às segundas.","~€16"],
- ["ingresso","par","Versailles ou Provins (dom 28/02)","Decidir e reservar","Versailles fecha às segundas. Provins é a opção mais econômica.","~€21 + trem"],
- ["outro","par","Decidir se o Paris Museum Pass compensa","Antes de comprar os ingressos de Paris","Só vale com 5 ou mais atrações pagas.","a partir de ~€70 (2 dias)"],
- ["ingresso","mad","Palácio Real (qua 03/03)","Com antecedência","Há horários gratuitos para cidadãos da UE e ibero-americanos: confirmar se vale para brasileiros.","~€14"],
- ["ingresso","mad","Reina Sofía, horário gratuito (qua 03/03, noite)","Perto da data","Gratuito à noite (cerca de 19h–21h). Fecha às terças."],
- ["ingresso","mad","Prado, horário gratuito (qui 04/03, 18h–20h)","Perto da data","Gratuito nas últimas 2 horas do dia."]
+ ["passagem","geral","Voos Brasil → Madri (19/02) e Madri → Brasil (05/03)","Já","Ida e volta pela mesma cidade. Confira a bagagem incluída na tarifa."],
+ ["passagem","par","Voo Paris → Madri (04/03)","2 a 3 meses antes","Voo direto de cerca de 2h. Compare no Google Flights e prefira Orly ou CDG a Beauvais. Tarifas baratas só incluem bolsa pequena: some bagagem se precisar.","€30–90"],
+ ["deslocamento","mad","Trem Madri → Toledo e volta (20/02)","Perto da data","Cerca de 33 min desde Atocha, com reserva de assento obrigatória. O ônibus Alsa da Plaza Elíptica costuma ser mais barato e mais lento.","€11–22 ida e volta"],
+ ["deslocamento","mad","Trem Madri → Barcelona (23/02)","Com antecedência","Cerca de 2h30. Em outubro de 2026 houve incidentes na linha: confirmar na véspera.","≈ R$ 188 por pessoa"],
+ ["deslocamento","bcn","Ônibus Barcelona → Puigcerdá (25/02)","Com antecedência","Saída de Barcelona na manhã de 25/02, depois do checkout (06h–11h). Conferir horário e a estação de embarque.","≈ R$ 181 por pessoa"],
+ ["deslocamento","pir","Trem R3 Puigcerdá ↔ La Molina (26/02)","No dia","A estação de La Molina fica na linha do R3, com ônibus até as pistas (a cada 30 min na temporada, confirmar). O R3 teve cortes em 2026: plano B de ônibus ou táxi.","tarifa a confirmar"],
+ ["deslocamento","pir","Trem noturno Latour-de-Carol → Paris-Austerlitz (27/02)","Já (vendas abrem ~4 meses antes)","Intercités de Nuit, reserva obrigatória na SNCF Connect. Saída por volta de 18h50, chegada às 7h16 de 28/02. Confirmar se circula no sábado. O checkout em Puigcerdá é às 11h: peça para guardar as malas até a tarde. Alternativa por Toulouse: TER cedo e trem noturno às 22h16, que circula todos os dias.","≈ R$ 465 por pessoa"],
+ ["deslocamento","pir","Puigcerdá → Latour-de-Carol (27/02)","No dia","Trecho curto (3 a 5 km), de trem R3 ou táxi (reserve na véspera como plano B), até a estação do trem noturno."],
+ ["deslocamento","par","Eurostar Paris → Bruxelas e volta (02/03)","Com antecedência","Cerca de 1h22. Os preços sobem perto da data. Em dezembro de 2026 houve cancelamentos: confirmar na véspera.","a partir de €29 por trecho"],
+ ["deslocamento","geral","Transfers de aeroporto em Madri e Paris","Na viagem","Madri: metrô linha 8, com suplemento de aeroporto. Paris: metrô linha 14 até Orly ou RER B até CDG."],
+ ["hospedagem","mad","Hospedagem em Madri (19 a 23/02, 4 noites)","Fechada","Check-in sex 19/02 às 16h. Checkout ter 23/02 às 11h. Total R$ 3.629,98 dividido por 6.","R$ 3.629,98 (R$ 605,00 por pessoa)","resolvido"],
+ ["hospedagem","bcn","Hospedagem em Barcelona (23 a 25/02, 2 noites)","Fechada","Entrada ter 23/02 das 15h às 23h30. Saída qui 25/02 das 6h às 11h. Valor de R$ 1.291,31 dividido por 6, fora a taxa de €90 cobrada depois (€15 por pessoa se dividida por 6).","R$ 1.291,31 (R$ 215,22 por pessoa) + €90 de taxas","resolvido"],
+ ["hospedagem","pir","Hospedagem em Puigcerdá (25 a 27/02, 2 noites)","Fechada","Check-in qui 25/02 às 15h. Checkout sáb 27/02 às 11h. Total R$ 1.663,99 dividido por 6. Base para La Molina e para o trem de saída.","R$ 1.663,99 (R$ 277,33 por pessoa)","resolvido"],
+ ["hospedagem","par","Hospedagem em Paris (28/02 a 04/03, 4 noites)","Já","A Semana de Moda costuma cair no fim de fevereiro e encarece as diárias. Prefira Belleville, Ménilmontant ou Canal Saint-Martin."],
+ ["hospedagem","mad2","Hospedagem em Madri (04 a 05/03, 1 noite)","Logo","Perto do aeroporto ou no centro, para não correr no dia do voo."],
+ ["ingresso","mad","Toledo: Catedral e monumentos (sáb 20/02)","Perto da data","Horários e preços ainda por conferir."],
+ ["ingresso","mad","Prado, horário gratuito (dom 21/02, fim da tarde)","Perto da data","Gratuito nas últimas 2 horas do dia. Confirmar o horário de domingo."],
+ ["ingresso","mad","Palácio Real (seg 22/02, manhã)","Com antecedência","Há horários gratuitos para cidadãos da UE e ibero-americanos: confirmar se vale para brasileiros.","~€14"],
+ ["ingresso","mad","Reina Sofía, horário gratuito (seg 22/02, noite)","Perto da data","Gratuito à noite (cerca de 19h–21h). Fecha às terças."],
+ ["ingresso","bcn","Sagrada Família (qua 24/02, 9h)","Já","Site oficial, primeiro horário do dia. As entradas esgotam com semanas de antecedência.","€26–30"],
+ ["ingresso","bcn","Park Güell, zona monumental (qua 24/02, tarde)","Com antecedência","Horário marcado. No inverno fecha cedo: escolha um horário até as 15h.","~€18"],
+ ["ingresso","pir","La Molina: telecabina e atividades na neve (sex 26/02)","Antes de ir","Telecabina cerca de €20 e raquetes a partir de €17 (valores de 2025/26). Confirmar no site da estação e ver o estado das pistas na véspera.","~€20–40 por pessoa"],
+ ["ingresso","par","Notre-Dame por dentro (dom 28/02)","Perto da data","Gratuito, mas com horário reservado online."],
+ ["ingresso","par","Sainte-Chapelle (dom 28/02)","Com antecedência","","€13–16"],
+ ["ingresso","par","Louvre (seg 01/03)","Com antecedência","Horário marcado. Fecha às terças.","€22"],
+ ["ingresso","par","Arco do Triunfo, terraço (seg 01/03, pôr do sol)","Com antecedência","","~€16"],
+ ["ingresso","par","Torre Eiffel (qua 03/03, manhã)","Ingressos abrem ~60 dias antes","Escada até o 2º andar ~€11; elevador até o topo €30 ou mais.","~€11"],
+ ["ingresso","par","Musée d’Orsay (qua 03/03, tarde)","Com antecedência","Fecha às segundas.","~€16"],
+ ["outro","par","Montar o roteiro de Bruxelas (ter 02/03)","Antes da viagem","Grand-Place e centro. Muitos museus fecham às segundas, mas a terça costuma estar aberta: confirmar."],
+ ["outro","par","Decidir se o Paris Museum Pass compensa","Antes de comprar os ingressos de Paris","Só vale com 5 ou mais atrações pagas. Com 4 (Sainte-Chapelle, Louvre, Arco do Triunfo e Orsay), provavelmente não compensa.","a partir de ~€70 (2 dias)"]
 ];
 const SEED_PREP = [
  ["Passaporte válido","Válido por pelo menos 3 meses após 05/03/2027 (o ideal é 6 meses)."],
@@ -628,10 +653,10 @@ const SEED_PREP = [
  ["Comprovante de meios financeiros","Extrato ou cartão de crédito internacional."],
  ["Cartão internacional ou conta global","Avisar o banco da viagem e conferir o IOF."],
  ["Chip ou eSIM com internet na Europa",""],
- ["Vacinas em dia","Nenhuma vacina é obrigatória para Espanha, França ou Andorra; vale conferir o cartão de vacinação."],
+ ["Vacinas em dia","Nenhuma vacina é obrigatória para Espanha, França ou Bélgica; vale conferir o cartão de vacinação."],
  ["Remédios de uso contínuo e receita","Leve na bagagem de mão, com a receita."],
  ["Adaptador de tomada tipo C/F",""],
- ["Roupa de inverno","Os Pirineus em fevereiro têm neve e temperaturas perto de 0 °C."]
+ ["Roupa de inverno","Os Pirineus e La Molina em fevereiro têm neve e temperaturas perto de 0 °C. Leve luvas, gorro e botas impermeáveis."]
 ];
 async function importSeed(){
   const btn=$("#seed"); if (btn) btn.disabled=true;
@@ -664,13 +689,38 @@ function render(){ renderTop(); renderTasks(); renderPrep(); renderMoney(); rend
 /* ---------- versão somente leitura ---------- */
 S.canWrite=false; S.db={}; S.dbChecked=true;
 let _o=0;
-S.tasks=SEED_TASKS.map(([cat,leg,title,due,desc,cost])=>({_id:"t"+(++_o),cat,leg,title,due:due||"",desc:desc||"",cost:cost||"",status:"falta",resp:"",notes:"",order:_o}));
+S.tasks=SEED_TASKS.map(([cat,leg,title,due,desc,cost,st])=>({_id:"t"+(++_o),cat,leg,title,due:due||"",desc:desc||"",cost:cost||"",status:st||"falta",resp:"",notes:"",order:_o}));
 S.prep=SEED_PREP.map(([title,note])=>({_id:"p"+(++_o),title,note,done:{},order:_o}));
 S.expenses=[]; S.ready={tasks:true,prep:true,exp:true};
 S.filter="all";
 document.querySelectorAll("#filters .chip").forEach(x=>x.setAttribute("aria-pressed",x.dataset.f==="all"));
 document.querySelectorAll("#filters .chip[data-f=andamento],#filters .chip[data-f=resolvido],#filters .chip[data-f=open]").forEach(x=>x.hidden=true);
 renderMe(); render();
+</script>
+<script>
+(function(){
+ try{
+  const FIX=[["Hospedagem em Madri (19–23/02)",604.9967,"fechado"],["Hospedagem em Barcelona (23–25/02)",215.2183,"fechado"],["Hospedagem em Puigcerdá (25–27/02)",277.3317,"fechado"],["Trem Madri → Barcelona",188,"aprox."],["Ônibus Barcelona → Puigcerdá",181,"aprox."],["Trem noturno Latour-de-Carol → Paris",465,"aprox."]];
+  const EUR=[["Taxa de Barcelona (cobrada depois)",15,15,"fechado"],["Hospedagem em Paris (28/02–04/03, 4 noites)",140,220,"estimado"],["Hospedagem em Madri (04–05/03, 1 noite)",30,50,"estimado"],["Voo Paris → Madri",30,90,"estimado"],["Eurostar Paris ↔ Bruxelas",58,150,"estimado"],["Trem Madri ↔ Toledo",11,22,"estimado"],["Ingressos Madri e Toledo",20,35,"estimado"],["Ingressos Barcelona (Sagrada Família e Park Güell)",44,48,"estimado"],["La Molina (telecabina e atividades)",20,45,"estimado"],["Ingressos Paris (5 atrações pagas)",78,81,"estimado"],["Transporte local (metrô e trens curtos)",40,70,"estimado"],["Transfers de aeroporto",30,45,"estimado"],["Alimentação (15 dias, €30 a €50 por dia)",450,750,"estimado"]];
+  const BRL=[["Seguro viagem",150,350,"estimado"]];
+  const PEOPLE=6;
+  const fmt=v=>v.toLocaleString("pt-BR",{style:"currency",currency:"BRL",maximumFractionDigits:0});
+  function render(){
+   const r=parseFloat(document.getElementById("rate").value)||6.5;
+   let lo=0,hi=0,rows="";
+   const add=(n,a,b,s)=>{lo+=a;hi+=b;rows+="<tr><td>"+n+"</td><td class=\"n\">"+fmt(a)+"</td><td class=\"n\">"+(a===b?"—":fmt(b))+"</td><td>"+s+"</td></tr>";};
+   FIX.forEach(x=>add(x[0],x[1],x[1],x[2]));
+   EUR.forEach(x=>add(x[0],x[1]*r,x[2]*r,x[3]));
+   BRL.forEach(x=>add(x[0],x[1],x[2],x[3]));
+   rows+="<tr class=\"tot\"><td>Total por pessoa</td><td class=\"n\">"+fmt(lo)+"</td><td class=\"n\">"+fmt(hi)+"</td><td></td></tr>";
+   rows+="<tr class=\"tot\"><td>Total para "+PEOPLE+" pessoas</td><td class=\"n\">"+fmt(lo*PEOPLE)+"</td><td class=\"n\">"+fmt(hi*PEOPLE)+"</td><td></td></tr>";
+   document.getElementById("cost-body").innerHTML="<div class=\"scroll\"><table><thead><tr><th>Item</th><th class=\"n\">Mínimo</th><th class=\"n\">Máximo</th><th>Situação</th></tr></thead><tbody>"+rows+"</tbody></table></div><p class=\"small\">Não inclui os voos Brasil–Madri, compras, bagagem despachada nem imprevistos. Referência do BCE em 09/11/2026: R$ 6,17 por euro. O valor de planejamento tem margem para IOF e spread. Os preços de passeios e comida são estimativas e podem mudar.</p>";
+  }
+  document.getElementById("rate").addEventListener("input",render);
+  render();
+  window.__costTotals=()=>{const r=parseFloat(document.getElementById("rate").value)||6.5;let lo=0,hi=0;FIX.forEach(x=>{lo+=x[1];hi+=x[1];});EUR.forEach(x=>{lo+=x[1]*r;hi+=x[2]*r;});BRL.forEach(x=>{lo+=x[1];hi+=x[2];});return [lo,hi];};
+ }catch(e){console.error(e);}
+})();
 </script>
 </body>
 </html>
